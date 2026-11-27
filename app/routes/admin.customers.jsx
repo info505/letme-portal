@@ -5,6 +5,7 @@ import { getUserFromRequest } from "../lib/auth.server.js";
 import { prisma } from "../lib/prisma.server.js";
 import { brandPortalEmail } from "../lib/portal-email-brand.server.js";
 import AdminLayout from "../components/AdminLayout.jsx";
+import { queueApprovalNotice, dispatchPortalAccountNotices } from "../lib/account-notices.server.js";
 
 function safeText(value) {
   if (value === null || value === undefined) return "";
@@ -302,22 +303,21 @@ export async function action({ request }) {
         return redirect("/admin/customers?error=missing_customer");
       }
 
+      const before = await prisma.portalUser.findUnique({where:{id:customerId},select:{isActive:true,isAdmin:true}});
+      if (!before || before.isAdmin) return redirect("/admin/customers?error=missing_customer");
       const customer = await prisma.portalUser.update({
-        where: { id: customerId },
-        data: {
-          isActive: true,
-          isAdmin: false,
-          role: "ORDERER",
-        },
+        where: { id: customerId }, data: { isActive: true, isAdmin: false, role: "ORDERER" },
       });
-
-      try {
-        await sendApprovalEmail(customer);
-      } catch (mailError) {
-        console.error("APPROVAL_MAIL_ERROR:", mailError);
-        return redirect("/admin/customers?success=approved_mail_failed");
+      if (!before.isActive) {
+        try {
+          await queueApprovalNotice(customer,"de");
+          const outcome = await dispatchPortalAccountNotices({userId:customerId,limit:3});
+          if(outcome.failed) return redirect("/admin/customers?success=approved_mail_failed");
+        } catch (mailError) {
+          console.error("APPROVAL_MAIL_ERROR:", mailError instanceof Error ? mailError.name : "unavailable");
+          return redirect("/admin/customers?success=approved_mail_failed");
+        }
       }
-
       return redirect("/admin/customers?success=approved");
     }
 
@@ -333,13 +333,17 @@ export async function action({ request }) {
         return redirect("/admin/customers?error=self_block");
       }
 
-      await prisma.portalUser.update({
-        where: { id: customerId },
-        data: {
-          isActive: currentValue !== "true",
-        },
+      const before = await prisma.portalUser.findUnique({where:{id:customerId},select:{id:true,isActive:true,isAdmin:true}});
+      if(!before || before.isAdmin)return redirect("/admin/customers?error=missing_customer");
+      const updated=await prisma.portalUser.update({
+        where:{id:customerId},data:{isActive:currentValue!=="true"},
       });
-
+      if(!before.isActive && updated.isActive){
+        try{
+          await queueApprovalNotice(updated,"de");
+          await dispatchPortalAccountNotices({userId:customerId,limit:3});
+        }catch(error){console.error("ACTIVATION_NOTICE_ERROR:",error instanceof Error?error.name:"unavailable");}
+      }
       return redirect("/admin/customers?success=status");
     }
 
