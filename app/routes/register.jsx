@@ -740,6 +740,50 @@ export default function RegisterPage() {
             font-size: 16px;
           }
         }
+
+        /* Let Me Bowl Calm Premium: consistent with the main shop and on mobile. */
+        .lmbRegisterRoot { background:#faf9f6; font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif; }
+        .lmbRegisterPage { max-width:1140px; padding:24px 22px 50px; }
+        .lmbRegisterTopbar { padding-bottom:13px; border-bottom:1px solid #e6e9e1; margin-bottom:25px; }
+        .lmbRegisterLogo { font-size:13px; font-weight:750; letter-spacing:.09em; gap:12px; }
+        .lmbRegisterLayout { grid-template-columns:minmax(285px,.81fr) minmax(0,1.19fr); gap:20px; align-items:start; }
+        .lmbRegisterSide,.lmbRegisterFormWrap { border:1px solid #e5e8df; border-radius:20px; box-shadow:0 8px 30px rgba(24,48,28,.04); }
+        .lmbRegisterSide { padding:30px; background:#eef1e5; gap:20px; }
+        .lmbRegisterFormWrap { padding:30px; background:#fff; }
+        .lmbEyebrow { font-size:10px; padding:6px 10px; letter-spacing:.12em; color:#607e36; font-weight:750; border-color:#dce4d5; }
+        .lmbSideTitle { font-family:Georgia,"Times New Roman",serif; font-weight:650; font-size:clamp(30px,3.4vw,43px); line-height:1.06; letter-spacing:-.04em; max-width:370px; }
+        .lmbSideText { font-size:14px; line-height:1.75; font-weight:400; color:#4b574e; margin-top:14px; }
+        .lmbBulletList { gap:8px; margin-top:20px; }
+        .lmbBulletItem { border:1px solid #e2e8dc; background:rgba(255,255,255,.7); padding:10px 12px; border-radius:12px; align-items:center; }
+        .lmbBulletIcon { width:19px;height:19px;flex-basis:19px; font-size:11px; font-weight:700; background:#234c30; }
+        .lmbBulletText { font-size:12px;line-height:1.55;font-weight:560; }
+        .lmbProcessBox,.lmbInvoiceNotice { background:rgba(255,255,255,.35); border:1px solid #dce5d5; border-radius:14px; padding:15px; margin-top:18px; }
+        .lmbProcessTitle,.lmbInvoiceNoticeTitle { font-weight:720; font-size:12px; }
+        .lmbProcessSteps,.lmbInvoiceNoticeText,.lmbSideFooter { font-size:12px; line-height:1.7; font-weight:400; }
+        .lmbFormTitle { font-family:Georgia,"Times New Roman",serif; font-weight:650; letter-spacing:-.025em; font-size:29px; line-height:1.2; }
+        .lmbFormText { font-size:13px; line-height:1.6; font-weight:400; color:#647066; }
+        .lmbSection { border-radius:14px; border-color:#e7e9e3; padding:16px; background:#fcfbf8; margin-top:15px; }
+        .lmbSectionTitle { font-size:11px; font-weight:750; letter-spacing:.09em; }
+        .lmbLabel { font-size:12px; font-weight:650; }
+        .lmbInput { min-height:44px; border-radius:9px; font-size:14px; font-weight:400; box-shadow:none; }
+        .lmbInput:focus { border-color:#234c30; box-shadow:0 0 0 3px rgba(35,76,48,.09); }
+        .lmbSubmitButton { background:#234c30; border:1px solid #234c30; border-radius:11px; min-height:47px; box-shadow:none; font-weight:700; font-size:14px; }
+        .lmbSubmitButton:not(:disabled):hover { background:#193c26; }
+        .lmbHelpText,.lmbCheckbox { font-size:12px; line-height:1.55; }
+        @media(max-width:980px) {
+          .lmbRegisterLayout { display:flex; flex-direction:column; gap:16px; }
+          .lmbRegisterFormWrap { order:1; width:100%; }
+          .lmbRegisterSide { order:2; width:100%; }
+          .lmbSideTitle { font-size:clamp(30px,7vw,40px); }
+        }
+        @media(max-width:700px) {
+          .lmbRegisterPage { padding:15px 12px 32px; }
+          .lmbRegisterTopbar { margin-bottom:14px; }
+          .lmbRegisterSide,.lmbRegisterFormWrap { padding:19px; border-radius:16px; }
+          .lmbFormTitle { font-size:26px; }
+          .lmbSection { padding:12px; }
+          .lmbInput { font-size:16px; }
+        }
       `}</style>
 
       <div className="lmbRegisterPage">
