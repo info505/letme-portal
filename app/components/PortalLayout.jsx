@@ -70,15 +70,19 @@ export default function PortalLayout({ children, title, subtitle, orderNowHref, 
           </div>
         </header>
         <main className="lmb-unified-main" id="main-content">
+          <details className="lmb-customer-menu" key={location.pathname}>
+            <summary><PortalIcon name="menu" size={18}/>{locale === "en" ? "Account menu" : "Kontomenü"}</summary>
+            <nav aria-label={locale === "en" ? "Account sections" : "Kontobereiche"}>
+              {nav.map(item => <a href={item.url} key={item.href} aria-current={item.active ? "page" : undefined}
+                className={"lmb-unified-nav-link" + (item.active ? " is-active" : "")}>
+                <PortalIcon name={item.icon} size={18}/><span>{item.label}</span>
+              </a>)}
+            </nav>
+          </details>
           <div className="lmb-page-intro">
-            <div><p className="lmb-overline">{locale === "en" ? "LET ME BOWL / CUSTOMER ACCOUNT" : "LET ME BOWL / FIRMENKONTO"}</p><h1>{title}</h1>{subtitle ? <p>{subtitle}</p> : null}</div>
+            <div><h1>{title}</h1>{subtitle ? <p>{subtitle}</p> : null}</div>
             <OrderNow className="lmb-intro-action"/>
           </div>
-          <nav className="lmb-customer-mobile-tabs" aria-label={locale === "en" ? "Account sections" : "Kontobereiche"}>
-            {nav.map(item => <a href={item.url} key={item.href} aria-current={item.active ? "page" : undefined} className={"lmb-mobile-section" + (item.active ? " is-active" : "")}>
-              <PortalIcon name={item.icon} size={18}/><span>{item.label}</span>
-            </a>)}
-          </nav>
           <div className="lmb-unified-page-content">{children}</div>
         </main>
       </div>
