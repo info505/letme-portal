@@ -10,6 +10,7 @@ import { hashPassword, getUserFromRequest } from "../lib/auth.server.js";
 import { getLocaleFromRequest, dict, withLang } from "../lib/i18n.js";
 import { syncCustomerToShopify } from "../lib/shopify.server.js";
 import LanguageSwitch from "../components/LanguageSwitch.jsx";
+import { queueRegistrationNotices, dispatchPortalAccountNotices } from "../lib/account-notices.server.js";
 
 const colors = {
   bg: "#f9f7f3",
@@ -210,6 +211,15 @@ export async function action({ request }) {
           : "Die Registrierung konnte nicht gespeichert werden. Bitte versuche es erneut.",
       values,
     };
+  }
+
+  // Account creation is authoritative; notifications never block registration.
+  // The durable outbox is retried independently if the mail/push provider fails.
+  try {
+    await queueRegistrationNotices(user, locale);
+    await dispatchPortalAccountNotices({ userId: user.id, limit: 2 });
+  } catch (notifyError) {
+    console.error("Portal registration notifications:", notifyError instanceof Error ? notifyError.name : "unavailable");
   }
 
   // WICHTIG:
