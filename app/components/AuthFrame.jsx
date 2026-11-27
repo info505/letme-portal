@@ -1,6 +1,6 @@
 import { useLocation } from "react-router";
 
-export default function AuthFrame({ locale = "de", title, description, children, footer }) {
+export default function AuthFrame({ locale = "de", title, description, children, footer, wide = false }) {
   const loc = useLocation();
   const languageHref = lang => {
     const q = new URLSearchParams(loc.search);
@@ -9,15 +9,15 @@ export default function AuthFrame({ locale = "de", title, description, children,
   };
   return (
     <main className="lmb-auth-screen">
-      <nav className="lmb-auth-language" aria-label="Sprache">
+      <nav className="lmb-auth-language" aria-label={locale === "en" ? "Language" : "Sprache"}>
         <a href={languageHref("de")} aria-current={locale !== "en" ? "page" : undefined}>DE</a>
         <a href={languageHref("en")} aria-current={locale === "en" ? "page" : undefined}>EN</a>
       </nav>
-      <section className="lmb-auth-card">
-        <div className="lmb-auth-brand">
+      <section className={wide ? "lmb-auth-card lmb-auth-card--wide" : "lmb-auth-card"}>
+        <a className="lmb-auth-brand" href="https://www.letmebowl-catering.de/">
           <img src="/brand/let-me-bowl-logo.webp" alt="Let Me Bowl" width="80" height="76" />
           <span>LET ME BOWL / {locale === "en" ? "CUSTOMER ACCOUNT" : "KUNDENPORTAL"}</span>
-        </div>
+        </a>
         <h1 className="lmb-auth-title">{title}</h1>
         <p className="lmb-auth-description">{description}</p>
         {children}

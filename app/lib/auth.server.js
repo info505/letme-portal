@@ -69,6 +69,11 @@ export function destroySessionCookies() {
   return [sharedDomainCookie, legacyHostCookie];
 }
 
+// Only display fields belong in customer-facing route data.
+export function accountIdentity({ companyName, firstName, lastName, email, phone }) {
+  return { companyName, firstName, lastName, email, phone };
+}
+
 export async function getUserFromRequest(request) {
   const cookieHeader = request.headers.get("Cookie") || "";
   const cookies = Object.fromEntries(

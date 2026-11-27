@@ -6,8 +6,9 @@ import {
   useNavigation,
 } from "react-router";
 import { prisma } from "../lib/prisma.server.js";
-import { getUserFromRequest } from "../lib/auth.server.js";
+import { accountIdentity, getUserFromRequest } from "../lib/auth.server.js";
 import { getLocaleFromRequest, dict } from "../lib/i18n.js";
+import { AccountField } from "../components/AccountUI.jsx";
 import PortalLayout from "../components/PortalLayout.jsx";
 
 export async function loader({ request }) {
@@ -25,8 +26,7 @@ export async function loader({ request }) {
   });
 
   return {
-    user: { companyName: user.companyName, firstName: user.firstName, lastName: user.lastName,
-      email: user.email, phone: user.phone },
+    user: accountIdentity(user),
     locale,
     billing,
   };
@@ -147,13 +147,13 @@ export default function RechnungsadressePage() {
         <div className="lmb-account-form-section">
           <h2 id="billing-company">{en ? "Company & contact" : "Firma und Kontakt"}</h2>
           <div className="lmb-account-fields" role="group" aria-labelledby="billing-company">
-            <Field name="companyName" label={t.company} autoComplete="organization"
+            <AccountField required name="companyName" label={t.company} autoComplete="organization"
               defaultValue={billing?.companyName || user.companyName} />
-            <Field name="contactName" label={t.contactPerson} autoComplete="name"
+            <AccountField required name="contactName" label={t.contactPerson} autoComplete="name"
               defaultValue={billing?.contactName || [user.firstName, user.lastName].filter(Boolean).join(" ")} />
-            <Field name="email" label={t.email} type="email" autoComplete="email"
+            <AccountField required name="email" label={t.email} type="email" autoComplete="email"
               defaultValue={billing?.email || user.email} />
-            <Field name="phone" label={t.phone} type="tel" autoComplete="tel"
+            <AccountField required name="phone" label={t.phone} type="tel" autoComplete="tel"
               defaultValue={billing?.phone || user.phone} />
           </div>
         </div>
@@ -161,12 +161,12 @@ export default function RechnungsadressePage() {
         <div className="lmb-account-form-section">
           <h2 id="billing-address">{en ? "Address" : "Anschrift"}</h2>
           <div className="lmb-account-fields lmb-account-fields--address" role="group" aria-labelledby="billing-address">
-            <Field name="street" label={t.street} defaultValue={billing?.street} />
-            <Field name="houseNumber" label={t.houseNumber} defaultValue={billing?.houseNumber} />
-            <Field name="postalCode" label={t.postalCode} autoComplete="billing postal-code"
+            <AccountField required name="street" label={t.street} defaultValue={billing?.street} />
+            <AccountField required name="houseNumber" label={t.houseNumber} defaultValue={billing?.houseNumber} />
+            <AccountField required name="postalCode" label={t.postalCode} autoComplete="billing postal-code"
               inputMode="numeric" pattern="[0-9]{5}" maxLength={5} defaultValue={billing?.postalCode} />
-            <Field name="city" label={t.city} autoComplete="billing address-level2" defaultValue={billing?.city} />
-            <Field name="country" label={t.country} autoComplete="billing country-name"
+            <AccountField required name="city" label={t.city} autoComplete="billing address-level2" defaultValue={billing?.city} />
+            <AccountField required name="country" label={t.country} autoComplete="billing country-name"
               defaultValue={billing?.country || (en ? "Germany" : "Deutschland")} />
           </div>
         </div>
@@ -174,9 +174,9 @@ export default function RechnungsadressePage() {
         <div className="lmb-account-form-section">
           <h2 id="billing-invoice">{en ? "Invoicing" : "Abrechnung"}</h2>
           <div className="lmb-account-fields" role="group" aria-labelledby="billing-invoice">
-            <Field name="invoiceEmail" label={t.invoiceEmail} type="email" autoComplete="billing email"
+            <AccountField required name="invoiceEmail" label={t.invoiceEmail} type="email" autoComplete="billing email"
               defaultValue={billing?.invoiceEmail || billing?.email || user.email} />
-            <Field name="vatId" label={t.vatId} optional defaultValue={billing?.vatId} />
+            <AccountField name="vatId" label={t.vatId} optional defaultValue={billing?.vatId} />
           </div>
         </div>
 
@@ -191,16 +191,5 @@ export default function RechnungsadressePage() {
         </div>
       </Form>
     </PortalLayout>
-  );
-}
-
-function Field({ name, label, defaultValue, optional = false, type = "text", ...inputProps }) {
-  const id = "billing-field-" + name;
-  return (
-    <div className="lmb-account-field">
-      <label htmlFor={id}>{label}{optional && <small> (optional)</small>}</label>
-      <input className="lmb-auth-input" {...inputProps} id={id} name={name} type={type}
-        defaultValue={defaultValue || ""} required={!optional} />
-    </div>
   );
 }

@@ -4,8 +4,9 @@ import { getUserFromRequest } from "../../lib/auth.server.js";
 export async function loader({ request }) {
   const user = await getUserFromRequest(request);
 
+  const lang = new URL(request.url).searchParams.get("lang") === "en" ? "en" : "de";
   if (!user) {
-    throw redirect("/login");
+    throw redirect(`/login?lang=${lang}`);
   }
 
   // ADMIN → direkt ins Admin Panel
@@ -13,7 +14,7 @@ export async function loader({ request }) {
     throw redirect("/admin/customers");
   }
 
-  return { user };
+  throw redirect(`/dashboard?lang=${lang}`);
 }
 
 export default function App() {

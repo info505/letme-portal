@@ -1,11 +1,12 @@
 import { useLoaderData, useLocation } from "react-router";
 import { dict, withLang } from "../lib/i18n.js";
+import { shopProductsUrl } from "../lib/shop-link.js";
 import PortalIcon from "./PortalIcon.jsx";
 
 const displayName = user => [user?.firstName, user?.lastName].filter(Boolean).join(" ") || user?.companyName || user?.email || "Firmenkonto";
 const initials = user => ((user?.firstName?.[0] || user?.companyName?.[0] || "K") + (user?.lastName?.[0] || "")).toUpperCase();
 
-export default function PortalLayout({ children, title, subtitle, orderNowHref, orderNowOnClick }) {
+export default function PortalLayout({ children, title, subtitle }) {
   const location = useLocation();
   const data = useLoaderData() || {};
   const locale = data.locale || new URLSearchParams(location.search).get("lang") || "de";
@@ -20,15 +21,16 @@ export default function PortalLayout({ children, title, subtitle, orderNowHref, 
     { href: "/kostenstellen", label: t.costCentersNav || "Kostenstellen", icon: "costs" },
   ].map(item => ({...item, url: withLang(item.href, locale), active: location.pathname === item.href || location.pathname.startsWith(item.href + "/") }));
 
-  const orderHref = orderNowHref || "https://letmebowl-catering.de/pages/bestellen";
   const languageHref = newLocale => {
     const qs = new URLSearchParams(location.search);
     qs.set("lang", newLocale);
     return location.pathname + "?" + qs.toString();
   };
-  const OrderNow = ({ className = "" }) => orderNowOnClick
-    ? <button type="button" className={"lmb-primary-action " + className} onClick={orderNowOnClick}><PortalIcon name="plus" size={18}/>{t.orderNow || "Jetzt bestellen"}</button>
-    : <a href={orderHref} className={"lmb-primary-action " + className}><PortalIcon name="plus" size={18}/>{t.orderNow || "Jetzt bestellen"}</a>;
+  const OrderNow = ({ className = "" }) => (
+    <a href={shopProductsUrl(locale)} className={"lmb-primary-action " + className}>
+      <PortalIcon name="plus" size={18}/>{t.orderNow}
+    </a>
+  );
 
   return (
     <div className="lmb-unified-shell lmb-unified-shell--customer">

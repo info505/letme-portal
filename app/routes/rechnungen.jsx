@@ -1,8 +1,8 @@
 import { redirect, useLoaderData } from "react-router";
-import { getUserFromRequest } from "../lib/auth.server.js";
+import { accountIdentity, getUserFromRequest } from "../lib/auth.server.js";
 import { prisma } from "../lib/prisma.server.js";
 import { getLocaleFromRequest, dict } from "../lib/i18n.js";
-import { colors } from "../lib/ui.js";
+import { AccountStat } from "../components/AccountUI.jsx";
 import PortalLayout from "../components/PortalLayout.jsx";
 
 function formatDate(date, locale = "de") {
@@ -69,7 +69,7 @@ export async function loader({ request }) {
   }, 0);
 
   return {
-    user,
+    user: accountIdentity(user),
     locale,
     invoices: invoices.map((inv) => ({
       ...inv,
@@ -101,365 +101,42 @@ export default function RechnungenPage() {
           : "Hier findest du alle Rechnungen, die deinem Firmenkonto zugeordnet sind."
       }
     >
-      <style>{`
-        .lmbInvoicesPage {
-          display: grid;
-          gap: 18px;
-          max-width: 1180px;
-        }
-
-        .lmbInvoicesHero {
-          position: relative;
-          overflow: hidden;
-          padding: 30px;
-          border-radius: 28px;
-          background:
-            radial-gradient(circle at top left, rgba(200,169,106,0.13), transparent 32%),
-            linear-gradient(180deg, #fdfcf9 0%, #e9ecdc 100%);
-          border: 1px solid rgba(226,218,203,0.95);
-          box-shadow: 0 18px 50px rgba(24,24,24,0.05);
-        }
-
-        .lmbInvoicesHero::before {
-          content: "";
-          position: absolute;
-          inset: 0;
-          pointer-events: none;
-          background: linear-gradient(180deg, rgba(255,255,255,0.32), transparent 32%);
-        }
-
-        .lmbInvoicesHeroInner {
-          position: relative;
-          z-index: 1;
-        }
-
-        .lmbInvoicesEyebrow {
-          display: inline-flex;
-          align-items: center;
-          width: fit-content;
-          padding: 8px 12px;
-          border-radius: 999px;
-          border: 1px solid rgba(200,169,106,0.28);
-          background: rgba(255,255,255,0.72);
-          color: #193c26;
-          font-size: 12px;
-          font-weight: 900;
-          letter-spacing: 0.14em;
-          text-transform: uppercase;
-          margin-bottom: 16px;
-        }
-
-        .lmbInvoicesTitle {
-          margin: 0;
-          font-size: clamp(34px, 5vw, 54px);
-          line-height: 0.98;
-          letter-spacing: -0.045em;
-          color: ${colors.text};
-          max-width: 760px;
-        }
-
-        .lmbInvoicesText {
-          margin: 14px 0 0;
-          max-width: 760px;
-          color: ${colors.muted};
-          line-height: 1.75;
-          font-size: 15px;
-          font-weight: 600;
-        }
-
-        .lmbInvoiceStats {
-          display: grid;
-          grid-template-columns: repeat(4, minmax(0, 1fr));
-          gap: 14px;
-        }
-
-        .lmbInvoiceStat {
-          background: #fff;
-          border: 1px solid ${colors.border};
-          border-radius: 22px;
-          padding: 20px;
-          box-shadow: 0 12px 34px rgba(24,24,24,0.035);
-          min-width: 0;
-        }
-
-        .lmbInvoiceStat.isOpen {
-          background: #fff8e8;
-          border-color: #efdcae;
-        }
-
-        .lmbInvoiceStat.isPaid {
-          background: #edf7ee;
-          border-color: #cfe8d4;
-        }
-
-        .lmbInvoiceStatLabel {
-          font-size: 11px;
-          font-weight: 900;
-          letter-spacing: 0.1em;
-          text-transform: uppercase;
-          color: ${colors.muted};
-          margin-bottom: 9px;
-        }
-
-        .lmbInvoiceStatValue {
-          font-size: 32px;
-          line-height: 1.05;
-          font-weight: 900;
-          color: ${colors.text};
-          letter-spacing: -0.04em;
-          overflow-wrap: anywhere;
-        }
-
-        .lmbInvoicesCard {
-          background: #fff;
-          border: 1px solid ${colors.border};
-          border-radius: 26px;
-          padding: 28px;
-          box-shadow: 0 18px 45px rgba(24,24,24,0.05);
-        }
-
-        .lmbInvoicesCardTitle {
-          margin: 0 0 8px;
-          font-size: 26px;
-          line-height: 1.1;
-          letter-spacing: -0.03em;
-          color: ${colors.text};
-        }
-
-        .lmbInvoicesCardText {
-          margin: 0 0 20px;
-          color: ${colors.muted};
-          font-size: 14px;
-          line-height: 1.65;
-          font-weight: 600;
-        }
-
-        .lmbInvoicesList {
-          display: grid;
-          gap: 14px;
-        }
-
-        .lmbInvoiceItem {
-          border: 1px solid #ece3d6;
-          border-radius: 22px;
-          padding: 20px;
-          background: #fdfcf9;
-          display: grid;
-          grid-template-columns: minmax(0, 1fr) auto;
-          gap: 18px;
-          align-items: start;
-        }
-
-        .lmbInvoiceNumber {
-          font-size: 21px;
-          line-height: 1.15;
-          font-weight: 900;
-          letter-spacing: -0.025em;
-          color: ${colors.text};
-          margin-bottom: 12px;
-          word-break: break-word;
-        }
-
-        .lmbInvoiceMeta {
-          display: grid;
-          grid-template-columns: repeat(2, minmax(0, 1fr));
-          gap: 10px 18px;
-        }
-
-        .lmbInvoiceMetaItem span {
-          display: block;
-          font-size: 11px;
-          font-weight: 900;
-          letter-spacing: 0.08em;
-          text-transform: uppercase;
-          color: #9a8d7d;
-          margin-bottom: 4px;
-        }
-
-        .lmbInvoiceMetaItem strong {
-          display: block;
-          font-size: 14px;
-          color: #332f2a;
-          line-height: 1.45;
-          word-break: break-word;
-        }
-
-        .lmbInvoiceSide {
-          display: grid;
-          justify-items: end;
-          gap: 10px;
-        }
-
-        .lmbInvoiceAmount {
-          font-size: 24px;
-          line-height: 1.1;
-          font-weight: 900;
-          letter-spacing: -0.035em;
-          color: ${colors.text};
-          text-align: right;
-        }
-
-        .lmbInvoiceBadge {
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          padding: 7px 11px;
-          border-radius: 999px;
-          font-size: 12px;
-          font-weight: 900;
-          white-space: nowrap;
-        }
-
-        .lmbInvoiceBadge.open {
-          background: #f9f7f3;
-          color: #7a5a18;
-          border: 1px solid #efdcae;
-        }
-
-        .lmbInvoiceBadge.paid {
-          background: #edf6ed;
-          color: #2f6b35;
-          border: 1px solid #cfe7cf;
-        }
-
-        .lmbInvoiceBadge.overdue {
-          background: #fbeaea;
-          color: #8a2d2d;
-          border: 1px solid #efc9c9;
-        }
-
-        .lmbPdfButton {
-          text-decoration: none;
-          background: #111;
-          color: #fff;
-          padding: 12px 14px;
-          border-radius: 14px;
-          font-size: 14px;
-          font-weight: 900;
-          white-space: nowrap;
-        }
-
-        .lmbEmptyInvoices {
-          border: 1px dashed ${colors.border};
-          border-radius: 22px;
-          padding: 34px 20px;
-          background: #fffdfa;
-          color: ${colors.muted};
-          font-weight: 700;
-          line-height: 1.65;
-          text-align: center;
-        }
-
-        .lmbEmptyInvoices strong {
-          display: block;
-          color: ${colors.text};
-          font-size: 20px;
-          margin-bottom: 8px;
-        }
-
-        @media (max-width: 980px) {
-          .lmbInvoiceStats {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-          }
-
-          .lmbInvoiceItem {
-            grid-template-columns: 1fr;
-          }
-
-          .lmbInvoiceSide {
-            justify-items: start;
-          }
-
-          .lmbInvoiceAmount {
-            text-align: left;
-          }
-        }
-
-        @media (max-width: 700px) {
-          .lmbInvoicesHero,
-          .lmbInvoicesCard {
-            padding: 20px 16px;
-            border-radius: 22px;
-          }
-
-          .lmbInvoiceStats {
-            grid-template-columns: 1fr;
-          }
-
-          .lmbInvoiceMeta {
-            grid-template-columns: 1fr;
-          }
-
-          .lmbInvoiceItem {
-            padding: 16px;
-            border-radius: 20px;
-          }
-
-          .lmbPdfButton {
-            width: 100%;
-            text-align: center;
-          }
-        }
-      `}</style>
-
-      <div className="lmbInvoicesPage">
-        <section className="lmbInvoicesHero">
-          <div className="lmbInvoicesHeroInner">
-            <div className="lmbInvoicesEyebrow">
-              {locale === "en" ? "Invoices" : "Rechnungen"}
-            </div>
-
-            <h1 className="lmbInvoicesTitle">
-              {locale === "en"
-                ? "Your invoices at a glance."
-                : "Deine Rechnungen auf einen Blick."}
-            </h1>
-
-            <p className="lmbInvoicesText">
-              {locale === "en"
-                ? "All invoices assigned to your business account are listed here. You can open and download each PDF directly."
-                : "Alle deinem Firmenkonto zugeordneten Rechnungen werden hier angezeigt. Du kannst jede PDF direkt öffnen und herunterladen."}
-            </p>
-          </div>
-        </section>
-
-        <section className="lmbInvoiceStats">
-          <Stat
+      <div className="account-stack">
+        <dl className="account-stats">
+          <AccountStat
             label={locale === "en" ? "Total" : "Gesamt"}
             value={String(stats.totalCount)}
           />
 
-          <Stat
+          <AccountStat
             label={locale === "en" ? "Open" : "Offen"}
             value={String(stats.openCount)}
-            className="isOpen"
           />
 
-          <Stat
+          <AccountStat
             label={locale === "en" ? "Paid" : "Bezahlt"}
             value={String(stats.paidCount)}
-            className="isPaid"
           />
 
-          <Stat
+          <AccountStat
             label={locale === "en" ? "Open amount" : "Offener Betrag"}
             value={formatMoney(stats.openAmount, locale)}
           />
-        </section>
+        </dl>
 
-        <section className="lmbInvoicesCard">
-          <h2 className="lmbInvoicesCardTitle">
+        <section className="account-panel">
+          <h2>
             {locale === "en" ? "Invoice list" : "Rechnungsliste"}
           </h2>
 
-          <p className="lmbInvoicesCardText">
+          <p className="account-hint">
             {locale === "en"
               ? "Open, paid and overdue invoices are shown here with due date and amount."
               : "Offene, bezahlte und überfällige Rechnungen werden hier mit Fälligkeit und Betrag angezeigt."}
           </p>
 
           {invoices.length === 0 ? (
-            <div className="lmbEmptyInvoices">
+            <div className="account-empty">
               <strong>
                 {locale === "en"
                   ? "No invoices available yet"
@@ -471,7 +148,7 @@ export default function RechnungenPage() {
                 : "Sobald deinem Konto Rechnungen zugeordnet wurden, erscheinen sie hier."}
             </div>
           ) : (
-            <div className="lmbInvoicesList">
+            <div className="account-list">
               {invoices.map((invoice) => (
                 <InvoiceItem key={invoice.id} invoice={invoice} locale={locale} />
               ))}
@@ -483,24 +160,15 @@ export default function RechnungenPage() {
   );
 }
 
-function Stat({ label, value, className = "" }) {
-  return (
-    <div className={`lmbInvoiceStat ${className}`}>
-      <div className="lmbInvoiceStatLabel">{label}</div>
-      <div className="lmbInvoiceStatValue">{value}</div>
-    </div>
-  );
-}
-
 function InvoiceItem({ invoice, locale }) {
   return (
-    <article className="lmbInvoiceItem">
+    <article className="account-invoice">
       <div>
-        <div className="lmbInvoiceNumber">
+        <div className="account-item-title">
           {invoice.title || invoice.invoiceNumber}
         </div>
 
-        <div className="lmbInvoiceMeta">
+        <div className="account-invoice-meta">
           <Meta
             label={locale === "en" ? "Invoice number" : "Rechnungsnummer"}
             value={invoice.invoiceNumber}
@@ -528,12 +196,12 @@ function InvoiceItem({ invoice, locale }) {
         </div>
       </div>
 
-      <div className="lmbInvoiceSide">
-        <div className="lmbInvoiceAmount">
+      <div className="account-invoice-side">
+        <div className="account-item-title">
           {invoice.amountGross ? formatMoney(invoice.amountGross, locale) : "—"}
         </div>
 
-        <span className={`lmbInvoiceBadge ${statusClass(invoice.status)}`}>
+        <span className="account-status" data-tone={statusClass(invoice.status)}>
           {prettyStatus(invoice.status, locale)}
         </span>
 
@@ -542,7 +210,7 @@ function InvoiceItem({ invoice, locale }) {
             href={invoice.pdfUrl}
             target="_blank"
             rel="noreferrer"
-            className="lmbPdfButton"
+            className="account-secondary"
           >
             {locale === "en" ? "Open PDF" : "PDF öffnen"}
           </a>
@@ -554,7 +222,7 @@ function InvoiceItem({ invoice, locale }) {
 
 function Meta({ label, value }) {
   return (
-    <div className="lmbInvoiceMetaItem">
+    <div className="account-meta">
       <span>{label}</span>
       <strong>{value || "-"}</strong>
     </div>

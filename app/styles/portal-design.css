@@ -377,3 +377,72 @@ a {color:inherit}
   .lmb-account-fields--address {grid-template-columns:minmax(0,1fr) minmax(0,1fr); column-gap:12px}
   .lmb-account-fields--address .lmb-account-field:last-child {grid-column:1/-1}
 }
+
+/* Customer workspace and public account forms share the same surfaces and controls. */
+.account-stack, .account-editor {display:grid; gap:20px; min-width:0}
+.account-panel, .account-stats {
+  min-width:0; padding:clamp(18px,2.5vw,30px); border:1px solid var(--lmb-stroke);
+  border-radius:var(--lmb-radius); background:white; box-shadow:var(--lmb-shadow);
+}
+.account-panel h2, .account-register-section h2 {
+  margin:0; font-size:19px; font-weight:620; letter-spacing:-.025em; line-height:1.35;
+}
+.account-panel h3 {font-size:16px; margin:16px 0 0}
+.account-panel p {margin:8px 0; overflow-wrap:anywhere}
+.account-editor {margin-top:20px}
+.account-stats {display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:18px; margin:0}
+.account-stat {min-width:0}
+.account-stat dt, .account-hint, .account-meta span {color:var(--lmb-muted); font-size:14px; line-height:1.5}
+.account-stat dd {margin:3px 0 0; font-size:clamp(20px,2.1vw,30px); font-weight:620; letter-spacing:-.035em; line-height:1.25; font-variant-numeric:tabular-nums; overflow-wrap:anywhere}
+.account-list {list-style:none; padding:0; margin:12px 0 0}
+.account-list > li, .account-list > article {padding:16px 0; border-top:1px solid var(--lmb-stroke); overflow-wrap:anywhere}
+.account-list > :last-child {padding-bottom:0}
+.account-row, .account-actions, .account-invoice {display:flex; flex-wrap:wrap; align-items:center; gap:12px}
+.account-row, .account-invoice {justify-content:space-between}
+.account-actions {margin-top:12px}
+.account-actions form {margin:0}
+.account-editor > .account-actions {margin-top:0}
+.account-status {display:inline-flex; align-items:center; width:fit-content; padding:3px 10px; border-radius:999px; font-size:13px; font-weight:550; color:var(--lmb-body); background:var(--lmb-cream)}
+.account-status[data-tone=success], .account-status[data-tone=paid] {background:var(--lmb-sage); color:var(--lmb-forest)}
+.account-status[data-tone=overdue], .account-delete {color:var(--lmb-danger)}
+.account-shortcuts {display:flex; flex-wrap:wrap; gap:12px 24px}
+.account-shortcuts a, .account-link {color:var(--lmb-forest); font:inherit; font-weight:600; text-decoration:underline; text-underline-offset:3px}
+button.account-link {border:0; background:none; padding:8px 0}
+.account-link.account-delete {color:var(--lmb-danger)}
+.account-secondary {background:white; color:var(--lmb-forest); border:1px solid var(--lmb-stroke-strong); border-radius:10px; display:inline-flex; align-items:center; justify-content:center; min-height:44px; padding:8px 14px; font-size:14px; font-weight:600; text-decoration:none}
+.account-secondary:hover {background:var(--lmb-cream)}
+.account-invoice {align-items:flex-start}
+.account-invoice > div:first-child {min-width:0; flex:1 1 350px}
+.account-invoice-side {display:grid; justify-items:end; gap:8px}
+.account-item-title {font-size:17px; font-weight:620}
+.account-invoice-meta {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin-top:14px}
+.account-meta {display:grid}
+.account-meta strong {font-size:14px; font-weight:550}
+.account-empty {display:grid; gap:4px; margin-top:14px; color:var(--lmb-muted)}
+.account-editor textarea {resize:vertical; width:100%; padding:10px 14px; border:1px solid var(--lmb-stroke-strong); border-radius:10px; font-size:16px; color:var(--lmb-ink)}
+.account-check {display:flex; align-items:baseline; gap:10px; font-size:14px; color:var(--lmb-body)}
+.account-check input {flex:none; accent-color:var(--lmb-forest)}
+.lmb-auth-brand {text-decoration:none}
+.lmb-auth-card--wide {width:min(100%,810px)}
+.account-full {grid-column:1/-1}
+.account-register-section {border-top:1px solid var(--lmb-stroke); padding-top:20px}
+.account-register-section .lmb-account-fields {margin-top:14px}
+.lmb-auth-field label {font-weight:600}
+.lmb-auth-card .lmb-auth-input {font-size:16px}
+.lmb-unified-shell--customer .lmb-intro-action {display:none}
+@media screen and (max-width:900px) {
+  .lmb-unified-shell--customer .lmb-intro-action {display:inline-flex}
+  .lmb-customer-menu nav {grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px}
+  .lmb-customer-menu .lmb-unified-nav-link {white-space:normal; padding:8px; gap:7px; font-weight:550}
+  .lmb-customer-menu .lmb-unified-nav-link span {min-width:0; overflow-wrap:anywhere}
+}
+@media(max-width:600px) {
+  .account-stats, .account-invoice-meta {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .account-invoice-side {display:flex; flex-wrap:wrap; align-items:center; gap:10px}
+  .account-stack, .account-editor {gap:16px}
+  .account-editor .lmb-primary-action {width:100%}
+  .lmb-toolbar-brand .lmb-shell-brand-copy {white-space:normal}
+}
+@media(max-width:370px) {
+  .lmb-unified-shell--customer .lmb-unified-toolbar {gap:8px; padding-inline:12px}
+}
