@@ -37,7 +37,9 @@ function makeMail(kind, user, locale) {
       :"Wir prüfen Ihren Antrag auf ein Firmenkonto und informieren Sie per E-Mail, sobald Ihr Zugang freigeschaltet wurde."
     : en?"Your company access has been activated. You can now sign in and manage your orders, addresses and invoices."
       :"Ihr Firmenzugang wurde freigeschaltet. Sie können sich jetzt anmelden und Ihre Bestellungen, Adressen und Rechnungen verwalten.";
-  const invoice=en?"Invoice purchase is approved separately and is not automatically available.":"Rechnungskauf wird separat geprüft und ist nicht automatisch freigegeben.";
+  const invoice=user.invoicePurchaseEnabled
+    ? en?"Invoice purchases are also approved for your account.":"Auch der Rechnungskauf ist für Ihr Firmenkonto freigegeben."
+    : en?"Invoice purchase is approved separately and is not automatically available.":"Rechnungskauf wird separat geprüft und ist nicht automatisch freigegeben.";
   const label=en?"Sign in to your account":"Zum Kundenkonto";
   const html=[
     '<h1 style="font-size:24px;color:#17281d;line-height:1.25;margin:0 0 18px">',title,'</h1>',
