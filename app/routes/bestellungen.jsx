@@ -4,7 +4,7 @@ import { prisma } from "../lib/prisma.server.js";
 import { accountIdentity, getUserFromRequest } from "../lib/auth.server.js";
 import { getLocaleFromRequest } from "../lib/i18n.js";
 import { AccountStat } from "../components/AccountUI.jsx";
-import { shopProductsUrl } from "../lib/shop-link.js";
+import { shopRepeatUrl } from "../lib/shop-link.js";
 import PortalLayout from "../components/PortalLayout.jsx";
 
 export async function loader({ request }) {
@@ -82,12 +82,12 @@ export default function BestellungenPage() {
             <p className="account-hint">{decodeText(order.billingCompanyName || order.companyName)} · {formatDate(order.createdAt, locale)}</p>
             <div className="account-row"><span>{en ? "Delivery" : "Lieferung"} · {formatDate(order.deliveryDate, locale)}</span>
               <strong>{formatMoney(order.totalAmount, order.currency, locale)}</strong></div>
-            <div className="account-actions">
+            <div className="account-order-actions">
               <button type="button" className="account-secondary" aria-expanded={openOrderId === order.id}
                 aria-controls={`order-${order.id}`} onClick={() => toggleDetails(order.id)}>
                 {openOrderId === order.id ? (en ? "Close" : "Schließen") : (en ? "Order details" : "Bestelldetails")}
               </button>
-              <a className="account-link" href={shopProductsUrl(locale)}>{en ? "Order again" : "Erneut bestellen"}</a>
+              <a className="lmb-primary-action" href={shopRepeatUrl(order.id, locale)}>{en ? "Order again" : "Erneut bestellen"}</a>
             </div>
             <div id={`order-${order.id}`} hidden={openOrderId !== order.id}>
               <h3>{en ? "Items" : "Positionen"} ({order.items.length})</h3>
