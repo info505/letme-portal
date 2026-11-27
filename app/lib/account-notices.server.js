@@ -1,6 +1,7 @@
 import { createHash, createHmac } from "node:crypto";
 import { prisma } from "./prisma.server.js";
 import { sendMail } from "./mail.server.js";
+import { brandPortalEmail } from "./portal-email-brand.server.js";
 
 const LOGIN_URL = "https://konto.letmebowl-catering.de/login";
 const PORTAL_ALERT_URL = "https://www.letmebowl-catering.de/api/cockpit/portal-registrations";
@@ -53,7 +54,7 @@ function makeMail(kind, user, locale) {
     '<p>',en?"Best regards":"Freundliche Grüße",'<br>Let Me Bowl Catering</p>'
   ].join("");
   const text=[title,greeting,message,invoice,...(pending?[]:[LOGIN_URL]),"Let Me Bowl Catering"].join("\n\n");
-  return {to:user.email,subject,html,text};
+  return {to:user.email,subject,html:pending ? html : brandPortalEmail(html, subject, { approvalLocale: en ? "en" : "de" }),text};
 }
 async function sendRegistrationPush(user) {
   const secret=String(process.env.PORTAL_COCKPIT_BRIDGE_SECRET||"");
