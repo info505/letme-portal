@@ -1,6 +1,7 @@
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { prisma } from './prisma.server.js';
 import { checkViesVat, normalizeVatId } from './vies-check.server.js';
+import { queueApprovalNotice, dispatchPortalAccountNotices } from './account-notices.server.js';
 
 // This is a server-to-server API for the authenticated Let Me Bowl Cockpit, not a public customer API.
 // No passwords, sessions, payment tokens or unrestricted database records are ever returned.
@@ -189,8 +190,8 @@ async function edit(input) {
     if(changed.count!==1)throw fail('stale_or_admin',409);
     return {updated:true};
   }
-  return prisma.$transaction(async tx=>{
-    const owner=await tx.portalUser.findUnique({where:{id:targetId},select:{id:true,isAdmin:true,updatedAt:true}});
+  const change = await prisma.$transaction(async tx=>{
+    const owner=await tx.portalUser.findUnique({where:{id:targetId},select:{id:true,isAdmin:true,isActive:true,updatedAt:true}});
     if(!owner)throw fail('missing',404);
     if(owner.isAdmin || !matches(owner,input.expectedUpdatedAt))throw fail('stale_or_admin',409);
     if(op==='save_risk_review') {
@@ -228,6 +229,11 @@ async function edit(input) {
         invoicePurchaseEnabled:input.invoicePurchaseEnabled};
       const updated=await tx.portalUser.updateMany({where:{id:targetId,updatedAt:owner.updatedAt,isAdmin:false},data});
       if(updated.count!==1)throw fail('stale_or_admin',409);
+      if(!owner.isActive && input.isActive){
+        const activated=await tx.portalUser.findUnique({where:{id:targetId},select:{id:true,email:true}});
+        await queueApprovalNotice(activated,"de",tx);
+        return {updated:true,approvedId:targetId};
+      }
       return {updated:true};
     }
     const choices={
@@ -261,6 +267,11 @@ async function edit(input) {
     }
     return {updated:true};
   });
+  if(change.approvedId){
+    try{await dispatchPortalAccountNotices({userId:change.approvedId,limit:3});}
+    catch(error){console.error("Portal approval notification:",error instanceof Error?error.name:"unavailable");}
+  }
+  return {updated:true};
 }
 
 export async function dispatchCockpitBridge(input) {
