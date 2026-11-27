@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Form, redirect, useActionData, useLoaderData, useNavigation } from "react-router";
 import { prisma } from "../lib/prisma.server.js";
 import { verifyPassword, createPortalSession, createSessionCookie, getUserFromRequest } from "../lib/auth.server.js";
-import { getLocaleFromRequest, dict, withLang } from "../lib/i18n.js";
+import { getLocaleFromRequest, withLang } from "../lib/i18n.js";
 import PortalIcon from "../components/PortalIcon.jsx";
 
 export async function loader({ request }) {
@@ -22,13 +22,17 @@ export async function action({ request }) {
   const password = String(form.get("password") || "");
 
   if (!login || !password) {
-    return { ok: false, message: locale === "en" ? "Please enter your username and password." : "Bitte Benutzername und Passwort eingeben." };
+    return { ok: false, message: locale === "en" ? "Please enter your email address and password." : "Bitte E-Mail-Adresse und Passwort eingeben." };
   }
   if (login.length > 254 || password.length > 512) {
     return { ok: false, message: locale === "en" ? "Please check your sign-in details." : "Bitte Zugangsdaten prüfen." };
   }
 
-  const user = await prisma.portalUser.findFirst({ where: { OR: [{ email: login }, { username: login }] } });
+  // Existing accounts may still have their old alias saved in a password manager.
+  const byEmail = login.includes("@")
+    ? await prisma.portalUser.findUnique({ where: { email: login } })
+    : null;
+  const user = byEmail ?? await prisma.portalUser.findUnique({ where: { username: login } });
   if (!user || !user.passwordHash || !(await verifyPassword(password, user.passwordHash))) {
     // Identical feedback: do not disclose whether an account exists.
     return { ok: false, message: locale === "en" ? "Sign-in failed. Please check your credentials." : "Anmeldung nicht möglich. Bitte Zugangsdaten prüfen." };
@@ -67,8 +71,8 @@ export default function LoginPage() {
         </p>
         <Form method="post" className="lmb-auth-form">
           <div className="lmb-auth-field">
-            <label htmlFor="portal-login">{en ? "Username or email" : "Benutzername oder E-Mail"}</label>
-            <input className="lmb-auth-input" id="portal-login" name="login" type="text" maxLength={254} autoComplete="username" required autoFocus />
+            <label htmlFor="portal-login">{en ? "Email address" : "E-Mail-Adresse"}</label>
+            <input className="lmb-auth-input" id="portal-login" name="login" type="text" inputMode="email" autoCapitalize="none" spellCheck={false} maxLength={254} autoComplete="username" required autoFocus />
           </div>
           <div className="lmb-auth-field lmb-auth-password">
             <label htmlFor="portal-password">{en ? "Password" : "Passwort"}</label>

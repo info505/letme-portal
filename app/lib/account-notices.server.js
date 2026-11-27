@@ -19,8 +19,12 @@ export async function queueRegistrationNotices(user, locale="de", tx=prisma) {
 }
 export async function queueApprovalNotice(user, locale="de", tx=prisma) {
   if (!user?.id || !validAddress(user.email)) throw new Error("approval_notice_invalid");
+  const receipt = await tx.portalAccountNotice.findUnique({
+    where: { userId_kind: { userId: user.id, kind: "registration_receipt" } },
+    select: { locale: true },
+  });
   await tx.portalAccountNotice.createMany({data:[{
-    userId:user.id,kind:"approval_email",recipient:user.email,locale:isEnglish(locale)?"en":"de",
+    userId:user.id,kind:"approval_email",recipient:user.email,locale:isEnglish(receipt?.locale ?? locale)?"en":"de",
   }],skipDuplicates:true});
 }
 function makeMail(kind, user, locale) {
@@ -35,8 +39,8 @@ function makeMail(kind, user, locale) {
   const message=pending
     ? en?"We are reviewing your company account application. We will email you as soon as your access is approved."
       :"Wir prüfen Ihren Antrag auf ein Firmenkonto und informieren Sie per E-Mail, sobald Ihr Zugang freigeschaltet wurde."
-    : en?"Your company access has been activated. You can now sign in and manage your orders, addresses and invoices."
-      :"Ihr Firmenzugang wurde freigeschaltet. Sie können sich jetzt anmelden und Ihre Bestellungen, Adressen und Rechnungen verwalten.";
+    : en?"Your company access has been activated. You can now sign in with your email address and password to manage your orders, addresses and invoices."
+      :"Ihr Firmenzugang wurde freigeschaltet. Sie können sich jetzt mit Ihrer E-Mail-Adresse und Ihrem Passwort anmelden und Ihre Bestellungen, Adressen und Rechnungen verwalten.";
   const invoice=user.invoicePurchaseEnabled
     ? en?"Invoice purchases are also approved for your account.":"Auch der Rechnungskauf ist für Ihr Firmenkonto freigegeben."
     : en?"Invoice purchase is approved separately and is not automatically available.":"Rechnungskauf wird separat geprüft und ist nicht automatisch freigegeben.";

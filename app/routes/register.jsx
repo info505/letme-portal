@@ -48,7 +48,6 @@ export async function action({ request }) {
   const companyName = String(formData.get("companyName") || "").trim();
   const firstName = String(formData.get("firstName") || "").trim();
   const lastName = String(formData.get("lastName") || "").trim();
-  const username = String(formData.get("username") || "").trim().toLowerCase();
   const email = String(formData.get("email") || "").trim().toLowerCase();
   const phone = String(formData.get("phone") || "").trim();
   const street = String(formData.get("street") || "").trim();
@@ -66,7 +65,6 @@ export async function action({ request }) {
     companyName,
     firstName,
     lastName,
-    username,
     email,
     phone,
     street, houseNumber, postalCode, city, country, vatId, invoiceEmail,
@@ -76,7 +74,6 @@ export async function action({ request }) {
     !companyName ||
     !firstName ||
     !lastName ||
-    !username ||
     !email ||
     !phone || !street || !houseNumber || !postalCode || !city || !country || !invoiceEmail ||
     !password ||
@@ -90,7 +87,7 @@ export async function action({ request }) {
     };
   }
 
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
+  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
       !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(invoiceEmail) ||
       !/^\d{5}$/.test(postalCode) ||
       [companyName, firstName, lastName, phone, street, houseNumber, city, country, vatId].some(value => value.length > 160)) {
@@ -99,17 +96,6 @@ export async function action({ request }) {
       locale,
       message:
         t.registerEmailInvalid || "Bitte gib eine gültige E-Mail-Adresse ein.",
-      values,
-    };
-  }
-
-  if (username.length < 3) {
-    return {
-      ok: false,
-      locale,
-      message:
-        t.registerUsernameShort ||
-        "Der Benutzername muss mindestens 3 Zeichen lang sein.",
       values,
     };
   }
@@ -149,17 +135,16 @@ export async function action({ request }) {
 
   const existingUser = await prisma.portalUser.findFirst({
     where: {
-      OR: [{ email }, { username }],
+      OR: [{ email: { equals: email, mode: "insensitive" } }, { username: email }],
     },
+    select: { id: true },
   });
 
   if (existingUser) {
     return {
       ok: false,
       locale,
-      message:
-        t.registerUserExists ||
-        "Diese E-Mail-Adresse oder dieser Benutzername ist bereits registriert.",
+      message: t.registerUserExists,
       values,
     };
   }
@@ -169,38 +154,44 @@ export async function action({ request }) {
   let user;
 
   try {
-    user = await prisma.portalUser.create({
-      data: {
-        companyName,
-        firstName,
-        lastName,
-        username,
-        email,
-        phone,
-        passwordHash,
+    user = await prisma.$transaction(async (tx) => {
+      const account = await tx.portalUser.create({
+        data: {
+          companyName,
+          firstName,
+          lastName,
+          email,
+          phone,
+          passwordHash,
 
-        isActive: false,
-        isAdmin: false,
-        role: "ORDERER",
-        mustResetPassword: false,
-        invoicePurchaseEnabled: false,
+          isActive: false,
+          isAdmin: false,
+          role: "ORDERER",
+          mustResetPassword: false,
+          invoicePurchaseEnabled: false,
 
-        billing: {
-          create: {
-            companyName,
-            contactName: `${firstName} ${lastName}`.trim(),
-            email,
-            phone,
-            street, houseNumber, postalCode, city, country, vatId: vatId || null, invoiceEmail,
+          billing: {
+            create: {
+              companyName,
+              contactName: `${firstName} ${lastName}`.trim(),
+              email,
+              phone,
+              street, houseNumber, postalCode, city, country, vatId: vatId || null, invoiceEmail,
+            },
           },
         },
-      },
-      include: {
-        billing: true,
-      },
+        include: {
+          billing: true,
+        },
+      });
+      await queueRegistrationNotices(account, locale, tx);
+      return account;
     });
   } catch (dbError) {
-    console.error("Registrierung DB-Fehler:", dbError);
+    if (dbError.code === "P2002") {
+      return { ok: false, locale, message: t.registerUserExists, values };
+    }
+    console.error("Registrierung DB-Fehler:", dbError.code || dbError.name);
 
     return {
       ok: false,
@@ -216,7 +207,6 @@ export async function action({ request }) {
   // Account creation is authoritative; notifications never block registration.
   // The durable outbox is retried independently if the mail/push provider fails.
   try {
-    await queueRegistrationNotices(user, locale);
     await dispatchPortalAccountNotices({ userId: user.id, limit: 2 });
   } catch (notifyError) {
     console.error("Portal registration notifications:", notifyError instanceof Error ? notifyError.name : "unavailable");
@@ -230,7 +220,6 @@ export async function action({ request }) {
     companyName: user.companyName,
     firstName: user.firstName,
     lastName: user.lastName,
-    username: user.username,
     email: user.email,
     phone: user.phone,
 
@@ -879,8 +868,8 @@ export default function RegisterPage() {
 
               <p className="lmbFormText">
                 {locale === "en"
-                  ? "Fill in the form below. After submitting, your request will appear in the admin area as pending approval."
-                  : "Fülle das Formular aus. Nach dem Absenden erscheint deine Anfrage im Adminbereich als wartende Freigabe."}
+                  ? "We will confirm your request by email and let you know when you can sign in."
+                  : "Wir bestätigen deine Anfrage per E-Mail und geben dir Bescheid, sobald du dich anmelden kannst."}
               </p>
             </div>
 
@@ -969,9 +958,11 @@ export default function RegisterPage() {
 
                     <div className="lmbFull">
                       <Field
-                        label={t.email || "E-Mail"}
+                        label={locale === "en" ? "Email address for sign-in" : "E-Mail-Adresse für die Anmeldung"}
                         name="email"
                         type="email"
+                        autoComplete="username"
+                        maxLength={254}
                         defaultValue={values.email}
                         placeholder={t.emailPlaceholder || "name@firma.de"}
                         required
@@ -986,25 +977,11 @@ export default function RegisterPage() {
                   </h3>
 
                   <div className="lmbGrid">
-                    <div className="lmbFull">
-                      <Field
-                        label={t.username || "Benutzername"}
-                        name="username"
-                        defaultValue={values.username}
-                        placeholder={t.usernamePlaceholder || "z. B. muster-gmbh"}
-                        required
-                        help={
-                          locale === "en"
-                            ? "At least 3 characters. Used for login together with your password."
-                            : "Mindestens 3 Zeichen. Wird später für den Login verwendet."
-                        }
-                      />
-                    </div>
-
                     <Field
                       label={t.password || "Passwort"}
                       name="password"
                       type="password"
+                      autoComplete="new-password"
                       placeholder={t.passwordRegisterPlaceholder || "Mindestens 8 Zeichen"}
                       required
                       help={
@@ -1018,6 +995,7 @@ export default function RegisterPage() {
                       label={t.confirmPassword || "Passwort bestätigen"}
                       name="confirmPassword"
                       type="password"
+                      autoComplete="new-password"
                       placeholder={t.confirmPasswordPlaceholder || "Passwort wiederholen"}
                       required
                     />
@@ -1064,6 +1042,8 @@ function Field({
   label,
   name,
   type = "text",
+  autoComplete,
+  maxLength,
   placeholder = "",
   defaultValue = "",
   required = false,
@@ -1079,6 +1059,8 @@ function Field({
       <input
         name={name}
         type={type}
+        autoComplete={autoComplete}
+        maxLength={maxLength}
         placeholder={placeholder}
         defaultValue={defaultValue || ""}
         required={required}

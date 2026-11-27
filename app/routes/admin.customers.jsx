@@ -68,11 +68,14 @@ export async function action({ request }) {
       const lastName = String(formData.get("lastName") || "").trim();
       const email = String(formData.get("email") || "").trim().toLowerCase();
       const phone = String(formData.get("phone") || "").trim();
-      const username = String(formData.get("username") || "").trim().toLowerCase();
       const password = String(formData.get("password") || "");
 
-      if (!companyName || !firstName || !email || !username || !password) {
+      if (!companyName || !firstName || !email || !password) {
         return redirect("/admin/customers?error=missing_fields");
+      }
+
+      if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return redirect("/admin/customers?error=email");
       }
 
       if (password.length < 8) {
@@ -81,7 +84,7 @@ export async function action({ request }) {
 
       const existing = await prisma.portalUser.findFirst({
         where: {
-          OR: [{ email }, { username }],
+          OR: [{ email: { equals: email, mode: "insensitive" } }, { username: email }],
         },
       });
 
@@ -98,7 +101,6 @@ export async function action({ request }) {
           lastName,
           email,
           phone: phone || null,
-          username,
           passwordHash,
           isActive: true,
           isAdmin: false,
@@ -119,55 +121,37 @@ export async function action({ request }) {
       return redirect("/admin/customers?success=created");
     }
 
-    if (intent === "approveCustomer") {
+    if (intent === "approveCustomer" || intent === "toggleActive") {
       const customerId = String(formData.get("customerId") || "");
+      if (!customerId) return redirect("/admin/customers?error=missing_customer");
+      if (customerId === user.id) return redirect("/admin/customers?error=self_block");
 
-      if (!customerId) {
-        return redirect("/admin/customers?error=missing_customer");
-      }
+      const approve = intent === "approveCustomer";
+      const isActive = approve || formData.get("currentValue") !== "true";
+      const account = await prisma.$transaction(async (tx) => {
+        const customer = await tx.portalUser.findFirst({
+          where: { id: customerId, isAdmin: false },
+          select: { id: true, email: true },
+        });
+        if (!customer) return null;
 
-      const before = await prisma.portalUser.findUnique({where:{id:customerId},select:{isActive:true,isAdmin:true}});
-      if (!before || before.isAdmin) return redirect("/admin/customers?error=missing_customer");
-      const customer = await prisma.portalUser.update({
-        where: { id: customerId }, data: { isActive: true, isAdmin: false, role: "ORDERER" },
+        const change = await tx.portalUser.updateMany({
+          where: { id: customer.id, isAdmin: false, isActive: !isActive },
+          data: approve ? { isActive, role: "ORDERER" } : { isActive },
+        });
+        const activated = isActive && change.count === 1;
+        if (activated) await queueApprovalNotice(customer, "de", tx);
+        return { activated };
       });
-      if (!before.isActive) {
+      if (!account) return redirect("/admin/customers?error=missing_customer");
+      if (account.activated) {
         try {
-          await queueApprovalNotice(customer,"de");
-          const outcome = await dispatchPortalAccountNotices({userId:customerId,limit:3});
-          if(outcome.failed) return redirect("/admin/customers?success=approved_mail_failed");
-        } catch (mailError) {
-          console.error("APPROVAL_MAIL_ERROR:", mailError instanceof Error ? mailError.name : "unavailable");
-          return redirect("/admin/customers?success=approved_mail_failed");
+          await dispatchPortalAccountNotices({ userId: customerId, limit: 3 });
+        } catch (error) {
+          console.error("ACTIVATION_NOTICE_ERROR:", error instanceof Error ? error.name : "unavailable");
         }
       }
-      return redirect("/admin/customers?success=approved");
-    }
-
-    if (intent === "toggleActive") {
-      const customerId = String(formData.get("customerId") || "");
-      const currentValue = String(formData.get("currentValue") || "false");
-
-      if (!customerId) {
-        return redirect("/admin/customers?error=missing_customer");
-      }
-
-      if (customerId === user.id) {
-        return redirect("/admin/customers?error=self_block");
-      }
-
-      const before = await prisma.portalUser.findUnique({where:{id:customerId},select:{id:true,isActive:true,isAdmin:true}});
-      if(!before || before.isAdmin)return redirect("/admin/customers?error=missing_customer");
-      const updated=await prisma.portalUser.update({
-        where:{id:customerId},data:{isActive:currentValue!=="true"},
-      });
-      if(!before.isActive && updated.isActive){
-        try{
-          await queueApprovalNotice(updated,"de");
-          await dispatchPortalAccountNotices({userId:customerId,limit:3});
-        }catch(error){console.error("ACTIVATION_NOTICE_ERROR:",error instanceof Error?error.name:"unavailable");}
-      }
-      return redirect("/admin/customers?success=status");
+      return redirect(approve ? "/admin/customers?success=approved" : "/admin/customers?success=status");
     }
 
     if (intent === "deleteCustomer") {
@@ -202,6 +186,7 @@ export async function action({ request }) {
 
     return redirect("/admin/customers?error=unknown");
   } catch (error) {
+    if (intent === "create" && error.code === "P2002") return redirect("/admin/customers?error=exists");
     console.error("ADMIN_CUSTOMERS_ACTION_ERROR:", error);
     return redirect("/admin/customers?error=server");
   }
@@ -218,11 +203,7 @@ function getSuccessMessage(success) {
   }
 
   if (success === "approved") {
-    return "Kundenkonto wurde freigegeben und der Kunde wurde per E-Mail informiert.";
-  }
-
-  if (success === "approved_mail_failed") {
-    return "Kundenkonto wurde freigegeben. Die E-Mail konnte jedoch nicht versendet werden.";
+    return "Das Firmenkonto ist freigeschaltet.";
   }
 
   if (success === "status") {
@@ -239,7 +220,8 @@ function getSuccessMessage(success) {
 function getErrorMessage(error) {
   if (error === "missing_fields") return "Bitte alle Pflichtfelder ausfüllen.";
   if (error === "password_short") return "Das Passwort muss mindestens 8 Zeichen lang sein.";
-  if (error === "exists") return "Diese E-Mail oder dieser Benutzername existiert bereits.";
+  if (error === "email") return "Bitte eine gültige E-Mail-Adresse eingeben.";
+  if (error === "exists") return "Diese E-Mail-Adresse ist bereits registriert.";
   if (error === "missing_customer") return "Kundenkonto wurde nicht gefunden.";
   if (error === "self_block") return "Du kannst dein eigenes Admin-Konto nicht deaktivieren.";
   if (error === "self_delete") return "Du kannst dein eigenes Admin-Konto nicht löschen.";
@@ -277,10 +259,12 @@ function CustomerCard({ customer }) {
               <strong>{customer.phone || "-"}</strong>
             </div>
 
-            <div>
-              <span>Benutzername</span>
-              <strong>{customer.username}</strong>
-            </div>
+            {customer.username && (
+              <div>
+                <span>Benutzername</span>
+                <strong>{customer.username}</strong>
+              </div>
+            )}
 
             <div>
               <span>Registriert</span>
@@ -991,11 +975,6 @@ export default function AdminCustomersPage() {
                     <div className="lmbField">
                       <label className="lmbLabel">Telefon</label>
                       <input name="phone" className="lmbInput" />
-                    </div>
-
-                    <div className="lmbField">
-                      <label className="lmbLabel">Benutzername</label>
-                      <input name="username" className="lmbInput" required />
                     </div>
 
                     <div className="lmbField">

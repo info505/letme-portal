@@ -26,8 +26,8 @@ export const dict = {
     // LOGIN
     loginTitle: "Anmelden",
     loginText: "Zugang zu deinem Firmenkonto",
-    loginField: "E-Mail oder Benutzername",
-    loginPlaceholder: "z. B. firma-berlin",
+    loginField: "E-Mail-Adresse",
+    loginPlaceholder: "name@firma.de",
     password: "Passwort",
     passwordPlaceholder: "Dein Passwort",
     signInNow: "Einloggen",
@@ -63,15 +63,11 @@ export const dict = {
     registerPanelText:
       "Richte deinen Firmenzugang in wenigen Schritten ein.",
 
-    usernameHelp:
-      "Jeder Mitarbeitende kann später einen eigenen Benutzernamen erhalten.",
-
     registerFillRequired: "Bitte fülle alle Pflichtfelder aus.",
     registerEmailInvalid: "Bitte gib eine gültige E-Mail-Adresse ein.",
-    registerUsernameShort: "Der Benutzername muss mindestens 3 Zeichen haben.",
     registerPasswordShort: "Das Passwort muss mindestens 8 Zeichen lang sein.",
     registerPasswordMismatch: "Die Passwörter stimmen nicht überein.",
-    registerUserExists: "E-Mail oder Benutzername ist bereits vergeben.",
+    registerUserExists: "Diese E-Mail-Adresse ist bereits registriert.",
 
     company: "Firma",
     companyPlaceholder: "z. B. Musterfirma GmbH",
@@ -79,8 +75,6 @@ export const dict = {
     firstNamePlaceholder: "Vorname",
     lastName: "Nachname",
     lastNamePlaceholder: "Nachname",
-    username: "Benutzername",
-    usernamePlaceholder: "z. B. maria-office oder firma-berlin",
     email: "E-Mail",
     emailPlaceholder: "name@firma.de",
     phone: "Telefon",
@@ -179,7 +173,7 @@ export const dict = {
     costCenterCodePlaceholder: "z. B. MKT-01",
 
     // AUTH ERRORS
-    loginFieldsMissing: "Bitte gib Benutzername und Passwort ein.",
+    loginFieldsMissing: "Bitte gib E-Mail-Adresse und Passwort ein.",
     userNotFound: "Benutzer nicht gefunden.",
     accessDisabled: "Zugang ist deaktiviert.",
     passwordWrong: "Falsches Passwort.",
@@ -213,8 +207,8 @@ export const dict = {
     // LOGIN
     loginTitle: "Login",
     loginText: "Access your business account",
-    loginField: "Email or username",
-    loginPlaceholder: "e.g. company-berlin",
+    loginField: "Email address",
+    loginPlaceholder: "name@company.com",
     password: "Password",
     passwordPlaceholder: "Your password",
     signInNow: "Sign in",
@@ -250,22 +244,16 @@ export const dict = {
     registerPanelText:
       "Set up your company access in just a few steps.",
 
-    usernameHelp:
-      "Each team member can later receive their own username.",
-
     registerFillRequired: "Please fill in all required fields.",
     registerEmailInvalid: "Please enter a valid email.",
-    registerUsernameShort: "Username must be at least 3 characters.",
     registerPasswordShort: "Password must be at least 8 characters.",
     registerPasswordMismatch: "Passwords do not match.",
-    registerUserExists: "Email or username already exists.",
+    registerUserExists: "This email address is already registered.",
 
     company: "Company",
     companyPlaceholder: "e.g. Example Ltd.",
     firstName: "First name",
     lastName: "Last name",
-    username: "Username",
-    usernamePlaceholder: "e.g. maria-office or company-berlin",
     email: "Email",
     phone: "Phone",
     passwordRegisterPlaceholder: "At least 8 characters",

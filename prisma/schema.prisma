@@ -58,7 +58,8 @@ model PortalUser {
   companyName            String
   firstName              String
   lastName               String
-  username               String         @unique
+  // Optional sign-in alias for existing accounts. New company accounts use email.
+  username               String?        @unique
   email                  String         @unique
   phone                  String?
   passwordHash           String

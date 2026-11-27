@@ -903,8 +903,7 @@ export default function CustomerDetailPage() {
               <br />
               Telefon: {customer.phone || "-"}
               <br />
-              Benutzername: {customer.username}
-              <br />
+              {customer.username && <>Benutzername: {customer.username}<br /></>}
               Rolle: {customer.isAdmin ? "ADMIN" : customer.role}
               <br />
               Konto-Status:{" "}
@@ -939,8 +938,7 @@ export default function CustomerDetailPage() {
             <div className="lmbMeta">
               Login: <strong>{customer.email}</strong>
               <br />
-              Benutzername: <strong>{customer.username}</strong>
-              <br />
+              {customer.username && <>Benutzername: <strong>{customer.username}</strong><br /></>}
               Passwortstatus:{" "}
               <span className={`lmbBadge ${customer.mustResetPassword ? "open" : "active"}`}>
                 {customer.mustResetPassword

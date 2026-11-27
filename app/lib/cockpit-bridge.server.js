@@ -29,7 +29,7 @@ const matches = (row, expected) => time(row.updatedAt) === iso(expected);
 const userSelect = { id:true, companyName:true, firstName:true, lastName:true, email:true, username:true,
   phone:true, isActive:true, isAdmin:true, role:true, invoicePurchaseEnabled:true, mustResetPassword:true,
   createdAt:true, updatedAt:true };
-const user = row => ({ ...row, createdAt:time(row.createdAt), updatedAt:time(row.updatedAt) });
+const user = row => ({ ...row, username:row.username ?? "", createdAt:time(row.createdAt), updatedAt:time(row.updatedAt) });
 const record = row => row ? Object.fromEntries(Object.entries(row).filter(([k]) => !['userId','locationId'].includes(k))
   .map(([key,value]) => [key,value instanceof Date ? value.toISOString() : value])) : null;
 const order = row => ({ id:row.id, userId:row.userId, orderNumber:row.orderNumber, status:row.status,
