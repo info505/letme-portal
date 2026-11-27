@@ -28,33 +28,56 @@ export async function queueApprovalNotice(user, locale="de", tx=prisma) {
     userId:user.id,kind:"approval_email",recipient:user.email,locale:isEnglish(receipt?.locale ?? locale)?"en":"de",
   }],skipDuplicates:true});
 }
+function makeApprovalMail(user, locale) {
+  const en = isEnglish(locale);
+  const subject = en ? "Let Me Bowl · Your company account is active" : "Let Me Bowl · Ihr Firmenkonto wurde freigeschaltet";
+  const title = en ? ["Your company account", "is ready."] : ["Ihr Firmenkonto", "ist freigeschaltet."];
+  const name = String(user.firstName || "").trim();
+  const greeting = (en ? "Hello" : "Guten Tag") + (name ? " " + name : "") + ",";
+  const message = en
+    ? "Sign in with your email address and password. Your orders, addresses and invoices are all in your account."
+    : "melden Sie sich mit Ihrer E-Mail-Adresse und Ihrem Passwort an. Im Firmenkonto finden Sie Ihre Bestellungen, Adressen und Rechnungen.";
+  const approved = Boolean(user.invoicePurchaseEnabled);
+  const invoice = approved
+    ? (en ? "You can now order on invoice." : "Sie können ab sofort auf Rechnung bestellen.")
+    : (en ? "Invoice purchases require separate approval." : "Für den Rechnungskauf ist eine separate Freigabe erforderlich.");
+  const action = en ? "Sign in to your account" : "Zum Firmenkonto";
+  const signoff = en ? "Your Let Me Bowl team" : "Ihr Team von Let Me Bowl";
+  const html = `<table width="100%" cellpadding="0" cellspacing="0" border="0" role="presentation">
+<tr><td class="lmb-approval-hero" bgcolor="#f2f3e9" style="padding:24px 28px;background:#f2f3e9;border-top:1px solid #e1e5d7;border-bottom:1px solid #e1e5d7;">
+<h1 class="lmb-approval-title" style="margin:0;font-family:Georgia,'Times New Roman',serif;font-size:36px;font-weight:700;line-height:1.12;color:#193624;">${title[0]}<br><em style="color:#49633c;">${title[1]}</em></h1>
+</td></tr>
+<tr><td class="lmb-approval-body" style="padding:23px 28px;font:16px/1.5 Arial,Helvetica,sans-serif;color:#25382c;">
+<p style="margin:0 0 7px;">${safe(greeting)}</p><p style="margin:0 0 17px;">${message}</p>
+<p style="margin:0 0 18px;padding:2px 0 2px 12px;border-left:3px solid ${approved ? "#86a467" : "#cbd3c2"};font-size:15px;color:#36543d;">${invoice}</p>
+<table class="lmb-approval-cta" role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td align="center" bgcolor="#234c30" style="background:#234c30;border-radius:8px;mso-padding-alt:12px 21px;">
+<a href="${LOGIN_URL}" style="display:block;padding:12px 21px;color:#ffffff;font:700 15px/22px Arial,Helvetica,sans-serif;text-decoration:none;">${action}</a>
+</td></tr></table>
+<p style="margin:17px 0 0;color:#526357;font-size:14px;">${signoff}</p>
+</td></tr></table>`;
+  const text = [title.join(" "), greeting, message, invoice, action + "\n" + LOGIN_URL, signoff].join("\n\n");
+  return { to: user.email, subject, html: brandPortalEmail(html, subject, { approvalLocale: en ? "en" : "de" }), text };
+}
+
 function makeMail(kind, user, locale) {
-  const en=isEnglish(locale), pending=kind==="registration_receipt";
+  if (kind === "approval_email") return makeApprovalMail(user, locale);
+  const en = isEnglish(locale);
   const greeting=en?"Hello "+safe(user.firstName)+",":"Guten Tag "+safe(user.firstName)+",";
-  const subject=pending
-    ? en?"Let Me Bowl · Your company registration has been received":"Let Me Bowl · Ihre Firmenregistrierung ist eingegangen"
-    : en?"Let Me Bowl · Your company account is active":"Let Me Bowl · Ihr Firmenkonto wurde freigeschaltet";
-  const title=pending
-    ? en?"We received your registration":"Wir haben Ihre Registrierung erhalten"
-    : en?"Your company account is ready":"Ihr Firmenkonto ist freigeschaltet";
-  const message=pending
-    ? en?"We are reviewing your company account application. We will email you as soon as your access is approved."
-      :"Wir prüfen Ihren Antrag auf ein Firmenkonto und informieren Sie per E-Mail, sobald Ihr Zugang freigeschaltet wurde."
-    : en?"Your company access has been activated. You can now sign in with your email address and password to manage your orders, addresses and invoices."
-      :"Ihr Firmenzugang wurde freigeschaltet. Sie können sich jetzt mit Ihrer E-Mail-Adresse und Ihrem Passwort anmelden und Ihre Bestellungen, Adressen und Rechnungen verwalten.";
+  const subject=en?"Let Me Bowl · Your company registration has been received":"Let Me Bowl · Ihre Firmenregistrierung ist eingegangen";
+  const title=en?"We received your registration":"Wir haben Ihre Registrierung erhalten";
+  const message=en?"We are reviewing your company account application. We will email you as soon as your access is approved."
+    :"Wir prüfen Ihren Antrag auf ein Firmenkonto und informieren Sie per E-Mail, sobald Ihr Zugang freigeschaltet wurde.";
   const invoice=user.invoicePurchaseEnabled
     ? en?"Invoice purchases are also approved for your account.":"Auch der Rechnungskauf ist für Ihr Firmenkonto freigegeben."
     : en?"Invoice purchase is approved separately and is not automatically available.":"Rechnungskauf wird separat geprüft und ist nicht automatisch freigegeben.";
-  const label=en?"Sign in to your account":"Zum Kundenkonto";
   const html=[
     '<h1 style="font-size:24px;color:#17281d;line-height:1.25;margin:0 0 18px">',title,'</h1>',
     '<p>',greeting,'</p><p>',message,'</p>',
     '<p style="padding:13px 16px;border-radius:12px;background:#eef1e6;color:#234c30;">',invoice,'</p>',
-    pending?"":'<p><a href="'+LOGIN_URL+'" style="display:inline-block;background:#234c30;color:#fff;border-radius:9px;padding:12px 18px;text-decoration:none;">'+label+'</a></p>',
     '<p>',en?"Best regards":"Freundliche Grüße",'<br>Let Me Bowl Catering</p>'
   ].join("");
-  const text=[title,greeting,message,invoice,...(pending?[]:[LOGIN_URL]),"Let Me Bowl Catering"].join("\n\n");
-  return {to:user.email,subject,html:pending ? html : brandPortalEmail(html, subject, { approvalLocale: en ? "en" : "de" }),text};
+  const text=[title,greeting,message,invoice,"Let Me Bowl Catering"].join("\n\n");
+  return {to:user.email,subject,html,text};
 }
 async function sendRegistrationPush(user) {
   const secret=String(process.env.PORTAL_COCKPIT_BRIDGE_SECRET||"");
